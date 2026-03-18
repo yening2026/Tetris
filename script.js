@@ -5,6 +5,7 @@ const nextContext = nextCanvas.getContext('2d');
 const scoreElement = document.getElementById('score');
 const startBtn = document.getElementById('start-btn');
 
+// 缩放画布，让 1 个单位代表 20 像素
 context.scale(20, 20);
 nextContext.scale(20, 20);
 
@@ -12,7 +13,7 @@ nextContext.scale(20, 20);
 function createPiece(type) {
     if (type === 'I') {
         return [
-            [0, 1, 0, 0,
+            [0, 1, 0, 0],
             [0, 1, 0, 0],
             [0, 1, 0, 0],
             [0, 1, 0, 0],
@@ -55,17 +56,70 @@ function createPiece(type) {
     }
 }
 
-const colors = [
-    null,
-    '#FF0D72',
-    '#0DC2FF',
-    '#0DFF72',
-    '#F538FF',
-    '#FF8E0D',
-    '#FFE138',
-    '#3877FF',
-];
+// 绘制方块
+function draw() {
+    // 清空主画布
+    context.fillStyle = '#000';
+    context.fillRect(0, 0, canvas.width, canvas.height);
 
+    drawMatrix(arena, {x: 0, y: 0});
+    drawMatrix(player.matrix, player.pos);
+}
+
+function drawMatrix(matrix, offset) {
+    matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                context.fillStyle = colors[value];
+                context.fillRect(x + offset.x, y + offset.y, 1, 1);
+                // 绘制边框
+                context.lineWidth = 0.05;
+                context.strokeStyle = 'white';
+                context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+            }
+        });
+    });
+}
+
+// 绘制下一个方块预览
+function drawNext() {
+    nextContext.fillStyle = '#000';
+    nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+    
+    // 居中绘制预览方块
+    const offset = {
+        x: (nextCanvas.width / 20 - player.next.length) / 2,
+        y: (nextCanvas.height / 20 - player.next.length) / 2
+    };
+    
+    player.next.forEach((row, y) => {
+        row.forEach((value, x) => {
+            if (value !== 0) {
+                nextContext.fillStyle = colors[value];
+                nextContext.fillRect(x + offset.x, y + offset.y, 1, 1);
+                nextContext.lineWidth = 0.05;
+                nextContext.strokeStyle = 'white';
+                nextContext.strokeRect(x + offset.x, y + offset.y, 1, 1);
+            }
+        });
+    });
+}
+
+// 碰撞检测
+function collide(arena, player) {
+    const [m, o] = [player.matrix, player.pos];
+    for (let y = 0; y < m.length; ++y) {
+        for (let x = 0; x < m[y].length; ++x) {
+            if (m[y][x] !== 0 &&
+               (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// 创建游戏区域矩阵
 function createMatrix(w, h) {
     const matrix = [];
     while (h--) {
@@ -74,39 +128,7 @@ function createMatrix(w, h) {
     return matrix;
 }
 
-function drawMatrix(matrix, offset, ctx = context) {
-    matrix.forEach((row, y) => {
-        row.forEach((value, x) => {
-            if (value !== 0) {
-                ctx.fillStyle = colors[value];
-                ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
-                
-                // 添加简单的边框效果
-                ctx.lineWidth = 0.05;
-                ctx.strokeStyle = 'white';
-                ctx.strokeRect(x + offset.x, y + offset.y, 1, 1);
-            }
-        });
-    });
-}
-
-function draw() {
-    context.fillStyle = '#000';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    drawMatrix(arena, {x: 0, y: 0});
-    drawMatrix(player.matrix, player.pos);
-
-    // 绘制下一个方块
-    nextContext.fillStyle = '#000';
-    nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
-
-    // 居中绘制下一个方块
-    const nx = (nextCanvas.width / 20 - player.next[0].length) / 2;
-    const ny = (nextCanvas.height / 20 - player.next.length) / 2;
-    drawMatrix(player.next, {x: nx, y: ny}, nextContext);
-}
-
+// 合并方块到游戏区域
 function merge(arena, player) {
     player.matrix.forEach((row, y) => {
         row.forEach((value, x) => {
@@ -117,37 +139,7 @@ function merge(arena, player) {
     });
 }
 
-function collide(arena, player) {
-    const [m, o] = [player.matrix, player.pos];
-    for (let y = 0; y < m.length; ++y) {
-        for (let x = 0; x < m[y.length; ++x) {
-            if (m[y][x] !== 0 &&
-               (arena[y + o.y && arena[y + o.y[x + o.x]) !== 0) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-function arenaSweep() {
-    let rowCount = 1;
-    outer: for (let y = arena.length - 1; y > 0; --y) {
-        for (let x = 0; x < arena[y].length; ++x) {
-            if (arena[y][x] === 0) {
-                continue outer;
-            }
-        }
-
-        const row = arena.splice(y, 1)[0].fill(0);
-        arena.unshift(row);
-        ++y;
-
-        player.score += rowCount * 10;
-        rowCount *= 2;
-    }
-}
-
+// 旋转矩阵
 function rotate(matrix, dir) {
     for (let y = 0; y < matrix.length; ++y) {
         for (let x = 0; x < y; ++x) {
@@ -160,7 +152,6 @@ function rotate(matrix, dir) {
             ];
         }
     }
-
     if (dir > 0) {
         matrix.forEach(row => row.reverse());
     } else {
@@ -168,6 +159,74 @@ function rotate(matrix, dir) {
     }
 }
 
+// 消除行
+function arenaSweep() {
+    let rowCount = 1;
+    outer: for (let y = arena.length - 1; y > 0; --y) {
+        for (let x = 0; x < arena[y].length; ++x) {
+            if (arena[y][x] === 0) {
+                continue outer;
+            }
+        }
+        const row = arena.splice(y, 1)[0].fill(0);
+        arena.unshift(row);
+        ++y;
+
+        player.score += rowCount * 10;
+        rowCount *= 2;
+    }
+    updateScore();
+}
+
+// 更新分数显示
+function updateScore() {
+    scoreElement.innerText = `得分: ${player.score}`;
+}
+
+// 颜色定义
+const colors = [
+    null,
+    '#FF0D72',
+    '#0DC2FF',
+    '#0DFF72',
+    '#F538FF',
+    '#FF8E0D',
+    '#FFE138',
+    '#3877FF',
+];
+
+const arena = createMatrix(12, 20);
+
+const player = {
+    pos: {x: 0, y: 0},
+    matrix: null,
+    next: null,
+    score: 0,
+};
+
+// 玩家重置（生成新方块）
+function playerReset() {
+    const pieces = 'ILJOTSZ';
+    if (player.next === null) {
+        player.matrix = createPiece(pieces[pieces.length * Math.random() | 0]);
+    } else {
+        player.matrix = player.next;
+    }
+    player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
+    
+    player.pos.y = 0;
+    player.pos.x = (arena[0].length / 2 | 0) -
+                   (player.matrix[0].length / 2 | 0);
+    
+    if (collide(arena, player)) {
+        arena.forEach(row => row.fill(0));
+        player.score = 0;
+        updateScore();
+    }
+    drawNext();
+}
+
+// 玩家下落
 function playerDrop() {
     player.pos.y++;
     if (collide(arena, player)) {
@@ -175,11 +234,11 @@ function playerDrop() {
         merge(arena, player);
         playerReset();
         arenaSweep();
-        updateScore();
     }
     dropCounter = 0;
 }
 
+// 玩家移动
 function playerMove(dir) {
     player.pos.x += dir;
     if (collide(arena, player)) {
@@ -187,26 +246,7 @@ function playerMove(dir) {
     }
 }
 
-function playerReset() {
-    const pieces = 'ILJOTSZ';
-    if (!player.next) {
-        player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
-    }
-
-    player.matrix = player.next;
-    player.next = createPiece(pieces[pieces.length * Math.random() | 0);
-
-    player.pos.y = 0;
-    player.pos.x = (arena[0].length / 2 | 0) -
-                   (player.matrix[0].length / 2 | 0);
-
-    if (collide(arena, player)) {
-        arena.forEach(row => row.fill(0));
-        player.score = 0;
-        updateScore();
-    }
-}
-
+// 玩家旋转
 function playerRotate(dir) {
     const pos = player.pos.x;
     let offset = 1;
@@ -222,14 +262,9 @@ function playerRotate(dir) {
     }
 }
 
-function updateScore() {
-    scoreElement.innerText = `得分: ${player.score}`;
-}
-
 let dropCounter = 0;
 let dropInterval = 1000;
 let lastTime = 0;
-let requestId;
 
 function update(time = 0) {
     const deltaTime = time - lastTime;
@@ -241,40 +276,26 @@ function update(time = 0) {
     }
 
     draw();
-    requestId = requestAnimationFrame(update);
+    requestAnimationFrame(update);
 }
 
-const arena = createMatrix(12, 20);
-
-const player = {
-    pos: {x: 0, y: 0},
-    matrix: null,
-    next: null,
-    score: 0,
-};
-
+// 键盘控制
 document.addEventListener('keydown', event => {
-    if (event.keyCode === 37) {
+    if (event.keyCode === 37) { // 左
         playerMove(-1);
-    } else if (event.keyCode === 39) {
+    } else if (event.keyCode === 39) { // 右
         playerMove(1);
-    } else if (event.keyCode === 40) {
+    } else if (event.keyCode === 40) { // 下
         playerDrop();
-    } else if (event.keyCode === 38) {
+    } else if (event.keyCode === 38) { // 上（旋转）
         playerRotate(1);
     }
 });
 
+// 开始按钮
 startBtn.addEventListener('click', () => {
-    if (requestId) {
-        cancelAnimationFrame(requestId);
-    }
-    arena.forEach(row => row.fill(0));
-    player.score = 0;
-    player.next = null; // 重置预览块
-    updateScore();
     playerReset();
+    updateScore();
     update();
-    startBtn.innerText = "重新开始";
+    startBtn.style.display = 'none'; // 开始后隐藏按钮
 });
-
