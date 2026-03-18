@@ -32,6 +32,25 @@ canvas {
     min-width: 150px;
 }
 
+.next-container {
+    background: #111;
+    border: 2px solid #444;
+    padding: 10px;
+    margin-bottom: 20px;
+    text-align: center;
+    border-radius: 4px;
+}
+
+.next-container p {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+    color: #4caf50;
+}
+
+#next {
+    background-color: #000;
+}
+
 h1 {
     margin-top: 0;
     font-size: 24px;
@@ -69,3 +88,4 @@ button:hover {
 .controls p {
     margin: 5px 0;
 }
+

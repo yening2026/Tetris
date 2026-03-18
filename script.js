@@ -1,15 +1,18 @@
 const canvas = document.getElementById('tetris');
 const context = canvas.getContext('2d');
+const nextCanvas = document.getElementById('next');
+const nextContext = nextCanvas.getContext('2d');
 const scoreElement = document.getElementById('score');
 const startBtn = document.getElementById('start-btn');
 
 context.scale(20, 20);
+nextContext.scale(20, 20);
 
 // 定义方块形状
 function createPiece(type) {
     if (type === 'I') {
         return [
-            [0, 1, 0, 0],
+            [0, 1, 0, 0,
             [0, 1, 0, 0],
             [0, 1, 0, 0],
             [0, 1, 0, 0],
@@ -71,17 +74,17 @@ function createMatrix(w, h) {
     return matrix;
 }
 
-function drawMatrix(matrix, offset) {
+function drawMatrix(matrix, offset, ctx = context) {
     matrix.forEach((row, y) => {
         row.forEach((value, x) => {
             if (value !== 0) {
-                context.fillStyle = colors[value];
-                context.fillRect(x + offset.x, y + offset.y, 1, 1);
+                ctx.fillStyle = colors[value];
+                ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
                 
                 // 添加简单的边框效果
-                context.lineWidth = 0.05;
-                context.strokeStyle = 'white';
-                context.strokeRect(x + offset.x, y + offset.y, 1, 1);
+                ctx.lineWidth = 0.05;
+                ctx.strokeStyle = 'white';
+                ctx.strokeRect(x + offset.x, y + offset.y, 1, 1);
             }
         });
     });
@@ -93,6 +96,15 @@ function draw() {
 
     drawMatrix(arena, {x: 0, y: 0});
     drawMatrix(player.matrix, player.pos);
+
+    // 绘制下一个方块
+    nextContext.fillStyle = '#000';
+    nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+    // 居中绘制下一个方块
+    const nx = (nextCanvas.width / 20 - player.next[0].length) / 2;
+    const ny = (nextCanvas.height / 20 - player.next.length) / 2;
+    drawMatrix(player.next, {x: nx, y: ny}, nextContext);
 }
 
 function merge(arena, player) {
@@ -108,9 +120,9 @@ function merge(arena, player) {
 function collide(arena, player) {
     const [m, o] = [player.matrix, player.pos];
     for (let y = 0; y < m.length; ++y) {
-        for (let x = 0; x < m[y].length; ++x) {
+        for (let x = 0; x < m[y.length; ++x) {
             if (m[y][x] !== 0 &&
-               (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
+               (arena[y + o.y && arena[y + o.y[x + o.x]) !== 0) {
                 return true;
             }
         }
@@ -177,10 +189,17 @@ function playerMove(dir) {
 
 function playerReset() {
     const pieces = 'ILJOTSZ';
-    player.matrix = createPiece(pieces[pieces.length * Math.random() | 0]);
+    if (!player.next) {
+        player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
+    }
+
+    player.matrix = player.next;
+    player.next = createPiece(pieces[pieces.length * Math.random() | 0);
+
     player.pos.y = 0;
     player.pos.x = (arena[0].length / 2 | 0) -
                    (player.matrix[0].length / 2 | 0);
+
     if (collide(arena, player)) {
         arena.forEach(row => row.fill(0));
         player.score = 0;
@@ -230,6 +249,7 @@ const arena = createMatrix(12, 20);
 const player = {
     pos: {x: 0, y: 0},
     matrix: null,
+    next: null,
     score: 0,
 };
 
@@ -251,8 +271,10 @@ startBtn.addEventListener('click', () => {
     }
     arena.forEach(row => row.fill(0));
     player.score = 0;
+    player.next = null; // 重置预览块
     updateScore();
     playerReset();
     update();
     startBtn.innerText = "重新开始";
 });
+
