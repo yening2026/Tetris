@@ -1,31 +1,39 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
     <title>俄罗斯方块 Tetris</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
     <div class="game-container">
-      <canvas id="tetris" width="240" height="400"></canvas>
-      <div class="stats">
-        <h1>俄罗斯方块</h1>
-        <div class="next-container">
-          <p>下一个：</p>
-          <canvas id="next" width="80" height="80"></canvas>
+        <!-- 主游戏区域：调大尺寸 -->
+        <canvas id="tetris" width="300" height="600"></canvas>
+        
+        <div class="side-panel">
+            <h1 class="title">俄罗斯方块</h1>
+            
+            <div class="next-box">
+                <p>下一个：</p>
+                <!-- 预览区域：调小尺寸 -->
+                <canvas id="next" width="120" height="120"></canvas>
+            </div>
+
+            <div id="score">得分: 0</div>
+            
+            <div class="button-group">
+                <button id="start-btn">开始游戏</button>
+                <button id="restart-btn" style="display:none">重新开始</button>
+            </div>
+
+            <div class="controls">
+                <p>操作说明：</p>
+                <p>← → : 左右移动</p>
+                <p>↑ : 旋转</p>
+                <p>↓ : 加速下落</p>
+            </div>
         </div>
-        <div id="score">得分: 0</div>
-        <button id="start-btn">开始游戏</button>
-        <div class="controls">
-          <p>操作说明：</p>
-          <p>← → : 左右移动</p>
-          <p>↑ : 旋转</p>
-          <p>↓ : 加速下落</p>
-        </div>
-      </div>
     </div>
     <script src="script.js"></script>
-  </body>
+</body>
 </html>
-

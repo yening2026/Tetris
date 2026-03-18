@@ -4,68 +4,24 @@ const nextCanvas = document.getElementById('next');
 const nextContext = nextCanvas.getContext('2d');
 const scoreElement = document.getElementById('score');
 const startBtn = document.getElementById('start-btn');
+const restartBtn = document.getElementById('restart-btn');
 
-// 缩放画布
-context.scale(20, 20);
-nextContext.scale(20, 20);
+// 调整缩放：主画布 300/10=30, 预览画布 120/4=30
+context.scale(30, 30);
+nextContext.scale(30, 30);
 
-// 颜色定义
 const colors = [
-    null,
-    '#FF0D72',
-    '#0DC2FF',
-    '#0DFF72',
-    '#F538FF',
-    '#FF8E0D',
-    '#FFE138',
-    '#3877FF',
+    null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF',
 ];
 
-// 方块形状定义
 function createPiece(type) {
-    if (type === 'I') {
-        return [
-            [0, 1, 0, 0],
-            [0, 1, 0, 0],
-            [0, 1, 0, 0],
-            [0, 1, 0, 0],
-        ];
-    } else if (type === 'L') {
-        return [
-            [0, 2, 0],
-            [0, 2, 0],
-            [0, 2, 2],
-        ];
-    } else if (type === 'J') {
-        return [
-            [0, 3, 0],
-            [0, 3, 0],
-            [3, 3, 0],
-        ];
-    } else if (type === 'O') {
-        return [
-            [4, 4],
-            [4, 4],
-        ];
-    } else if (type === 'Z') {
-        return [
-            [5, 5, 0],
-            [0, 5, 5],
-            [0, 0, 0],
-        ];
-    } else if (type === 'S') {
-        return [
-            [0, 6, 6],
-            [6, 6, 0],
-            [0, 0, 0],
-        ];
-    } else if (type === 'T') {
-        return [
-            [0, 7, 0],
-            [7, 7, 7],
-            [0, 0, 0],
-        ];
-    }
+    if (type === 'I') return [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]];
+    else if (type === 'L') return [[0, 2, 0], [0, 2, 0], [0, 2, 2]];
+    else if (type === 'J') return [[0, 3, 0], [0, 3, 0], [3, 3, 0]];
+    else if (type === 'O') return [[4, 4], [4, 4]];
+    else if (type === 'Z') return [[5, 5, 0], [0, 5, 5], [0, 0, 0]];
+    else if (type === 'S') return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
+    else if (type === 'T') return [[0, 7, 0], [7, 7, 7], [0, 0, 0]];
 }
 
 function draw() {
@@ -92,9 +48,10 @@ function drawMatrix(matrix, offset) {
 function drawNext() {
     nextContext.fillStyle = '#000';
     nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+    // 居中显示
     const offset = {
-        x: (nextCanvas.width / 20 - player.next.length) / 2,
-        y: (nextCanvas.height / 20 - player.next.length) / 2
+        x: (nextCanvas.width / 30 - player.next[0].length) / 2,
+        y: (nextCanvas.height / 30 - player.next.length) / 2
     };
     player.next.forEach((row, y) => {
         row.forEach((value, x) => {
@@ -128,9 +85,7 @@ function collide(arena, player) {
     const [m, o] = [player.matrix, player.pos];
     for (let y = 0; y < m.length; ++y) {
         for (let x = 0; x < m[y].length; ++x) {
-            if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
-                return true;
-            }
+            if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
         }
     }
     return false;
@@ -186,12 +141,17 @@ function playerReset() {
     player.next = createPiece(pieces[pieces.length * Math.random() | 0]);
     player.pos.y = 0;
     player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+    
     if (collide(arena, player)) {
-        arena.forEach(row => row.fill(0));
-        player.score = 0;
-        updateScore();
+        gameOver();
     }
     drawNext();
+}
+
+function gameOver() {
+    cancelAnimationFrame(requestId);
+    alert("游戏结束！得分: " + player.score);
+    restartBtn.style.display = 'block';
 }
 
 function playerRotate(dir) {
@@ -216,6 +176,7 @@ function updateScore() {
 let dropCounter = 0;
 let dropInterval = 1000;
 let lastTime = 0;
+let requestId;
 
 function update(time = 0) {
     const deltaTime = time - lastTime;
@@ -223,10 +184,11 @@ function update(time = 0) {
     dropCounter += deltaTime;
     if (dropCounter > dropInterval) playerDrop();
     draw();
-    requestAnimationFrame(update);
+    requestId = requestAnimationFrame(update);
 }
 
-const arena = createMatrix(12, 20);
+// 游戏区域调整为 10x20 (标准尺寸)
+const arena = createMatrix(10, 20);
 const player = {
     pos: {x: 0, y: 0},
     matrix: null,
@@ -241,9 +203,16 @@ document.addEventListener('keydown', event => {
     else if (event.keyCode === 38) playerRotate(1);
 });
 
-startBtn.addEventListener('click', () => {
+function startGame() {
+    arena.forEach(row => row.fill(0));
+    player.score = 0;
+    player.next = null;
     playerReset();
     updateScore();
     update();
     startBtn.style.display = 'none';
-});
+    restartBtn.style.display = 'none';
+}
+
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
